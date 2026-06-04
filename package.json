@@ -1,0 +1,35 @@
+{
+  "name": "omnie-attendance",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "npm@10.8.2",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:api": "python3 -m uvicorn src.main:app --reload --app-dir apps/api",
+    "build": "npm run build -w apps/web",
+    "lint": "npm run lint -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web",
+    "db:up": "docker compose up -d mssql",
+    "db:down": "docker compose down",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.5.0",
+    "@commitlint/config-conventional": "^19.5.0",
+    "concurrently": "^9.0.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.2.10"
+  },
+  "lint-staged": {
+    "apps/web/src/**/*.{ts,tsx,js,jsx}": [
+      "eslint --fix"
+    ],
+    "apps/api/src/**/*.py": [
+      "python3 -m py_compile"
+    ]
+  }
+}
