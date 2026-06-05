@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from functools import lru_cache
 
 from sqlalchemy import event
 from sqlalchemy import Engine, create_engine
@@ -6,7 +7,18 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from core.config import config
 
+from domain.department import model as department_model  # noqa: F401
+from domain.designation import model as designation_model  # noqa: F401
+from domain.employee import model as employee_model  # noqa: F401
+from domain.employee_manager_mapping import model as employee_manager_mapping_model  # noqa: F401,E501
+from domain.permissions import model as permissions_model  # noqa: F401
+from domain.role_permissions import model as role_permissions_model  # noqa: F401
+from domain.roles import model as roles_model  # noqa: F401
+from domain.user_roles import model as user_roles_model  # noqa: F401
+from domain.attendance.models import AttendanceRecord, Shift  # noqa: F401
 
+
+@lru_cache
 def get_engine() -> Engine:
     settings = config()
     engine = create_engine(
@@ -14,6 +26,9 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         future=True,
     )
+
+    with engine.connect():
+        pass
 
     @event.listens_for(engine, "connect")
     def set_request_timeout(dbapi_connection, _connection_record) -> None:

@@ -11,6 +11,10 @@ from core.config import config
 
 settings = config()
 
+@router.get("/")
+def health_check():
+    return {"Greeting": "Welcome to Employee Attendance Portal API"}
+
 swagger_ui_init_oauth = None
 if (
     settings.is_microsoft_auth_enabled

@@ -1,0 +1,47 @@
+"""Permission DB operations."""
+
+from sqlalchemy.orm import Session
+from domain.permissions.model import Permission
+
+
+def create_permission(db: Session, data: dict):
+    perm = Permission(**data)
+    db.add(perm)
+    db.commit()
+    db.refresh(perm)
+    return perm
+
+
+def get_by_id(db: Session, perm_id: int):
+    return db.query(Permission).filter(Permission.id == perm_id).first()
+
+
+def get_by_name(db: Session, name: str):
+    return db.query(Permission).filter(Permission.name == name).first()
+
+
+def list_permissions(db: Session):
+    return db.query(Permission).all()
+
+
+def update_permission(db: Session, perm_id: int, data: dict):
+    perm = get_by_id(db, perm_id)
+    if not perm:
+        return None
+
+    for k, v in data.items():
+        setattr(perm, k, v)
+
+    db.commit()
+    db.refresh(perm)
+    return perm
+
+
+def delete_permission(db: Session, perm_id: int):
+    perm = get_by_id(db, perm_id)
+    if not perm:
+        return None
+
+    db.delete(perm)
+    db.commit()
+    return True

@@ -16,6 +16,13 @@ from domain.auth import CurrentUser
 
 settings = config()
 
+required_scopes = [settings.azure_scope_url] if settings.azure_scope_url else []
+oauth2_scopes = (
+    {settings.azure_scope_url: "Access the API as the signed-in user"}
+    if settings.azure_scope_url
+    else {}
+)
+
 oauth2_scheme = OAuth2AuthorizationCodeBearer(
     authorizationUrl=(
         settings.azure_authorization_url
@@ -25,7 +32,7 @@ oauth2_scheme = OAuth2AuthorizationCodeBearer(
         settings.azure_token_url
         or "https://login.microsoftonline.com/common/oauth2/v2.0/token"
     ),
-    scopes={settings.azure_scope_url: "Access the API as the signed-in user"},
+    scopes=oauth2_scopes,
 )
 
 
@@ -60,7 +67,7 @@ def _scope_present(claims: dict[str, Any]) -> bool:
 def get_current_user(
     token: Annotated[
         str,
-        Security(oauth2_scheme, scopes=[settings.azure_scope_url]),
+        Security(oauth2_scheme, scopes=required_scopes),
     ]
 ) -> CurrentUser:
     if not settings.azure_issuer_url or not settings.azure_audience_url:
@@ -104,10 +111,16 @@ def get_current_user(
         or user_id
     )
     email = claims.get("preferred_username") or claims.get("upn") or claims.get("email")
+    roles_claim = claims.get("roles") or claims.get("role") or []
+    if isinstance(roles_claim, str):
+        roles = [roles_claim]
+    else:
+        roles = [str(role) for role in roles_claim if str(role).strip()]
 
     return CurrentUser(
         id=user_id,
         name=display_name,
         email=str(email) if email else None,
         tenant_id=str(claims.get("tid")) if claims.get("tid") else None,
+        roles=roles,
     )

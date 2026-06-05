@@ -9,7 +9,7 @@ from domain.auth import CurrentUser
 from domain.auth import LoginRequest, LoginResponse
 from services.auth import AuthService
 
-router = APIRouter()
+router = APIRouter(tags=[ "Authentication" ])
 settings = config()
 
 if settings.is_microsoft_auth_enabled:
