@@ -40,7 +40,10 @@ def check_role(*, admin: bool = False, hr: bool = False, manager: bool = False) 
             credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
         ) -> CurrentUser | None:
             if credentials is None:
-                return None
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Not authenticated",
+                )
 
             current_user = decode_basic_access_token(credentials.credentials)
             if required_roles and current_user.roles:
@@ -74,17 +77,14 @@ def check_role(*, admin: bool = False, hr: bool = False, manager: bool = False) 
 def get_request_user() -> CurrentUser:
     def dependency(
         credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
-        db: Session = Depends(get_db),
     ) -> CurrentUser:
         if not settings.is_microsoft_auth_enabled:
             if credentials is not None:
                 return decode_basic_access_token(credentials.credentials)
 
-            return CurrentUser(
-                id="admin-1",
-                name="Attendance Admin",
-                email=settings.admin_email,
-                roles=["admin"],
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Not authenticated",
             )
 
         if credentials is None:
