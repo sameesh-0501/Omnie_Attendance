@@ -44,3 +44,10 @@ class Employee(Base):
         cascade="all, delete-orphan",
         lazy="selectin",
     )
+    employee_shifts = relationship(
+        "EmployeeShift",
+        back_populates="employee",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        foreign_keys="[EmployeeShift.employee_id]",
+    )

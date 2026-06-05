@@ -27,7 +27,9 @@ sys.path.insert(
 from db.base import Base
 from core.config import config as app_config
 from domain.department import model as department_model  # noqa: F401
-from domain.attendance.models import AttendanceRecord, Shift  # noqa: F401
+from domain.attendance.models import AttendanceRecord  # noqa: F401
+from domain.shifts.models import Shift, WeekOff, EmployeeShift  # noqa: F401
+from domain.holidays.models import Holiday, HolidayEmployeeException  # noqa: F401
 from domain.designation import model as designation_model  # noqa: F401
 from domain.employee import model as employee_model  # noqa: F401
 from domain.employee_manager_mapping import model as employee_manager_mapping_model  # noqa: F401,E501
