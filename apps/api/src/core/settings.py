@@ -18,6 +18,7 @@ class Settings(BaseSettings):
         default="http://localhost:3000",
         alias="API_CORS_ORIGINS",
     )
+    auth_mode: str = Field(default="basic", alias="AUTH_MODE")
     database_url: str = Field(
         default=(
             "mssql+pyodbc://sa:YourStrong!Passw0rd@localhost:1433/"
@@ -25,6 +26,8 @@ class Settings(BaseSettings):
         ),
         alias="DATABASE_URL",
     )
+    admin_email: str = Field(default="admin@omnieattendance.local", alias="ADMIN_EMAIL")
+    admin_password: str = Field(default="ChangeMe123!", alias="ADMIN_PASSWORD")
     azure_tenant_id: str = Field(default="", alias="AZURE_TENANT_ID")
     azure_client_id: str = Field(default="", alias="AZURE_CLIENT_ID")
     azure_swagger_client_id: str = Field(default="", alias="AZURE_SWAGGER_CLIENT_ID")
@@ -115,6 +118,10 @@ class Settings(BaseSettings):
             for origin in self.api_cors_origins.split(",")
             if origin.strip()
         ]
+
+    @property
+    def is_microsoft_auth_enabled(self) -> bool:
+        return self.auth_mode.strip().lower() == "microsoft"
 
 
 @lru_cache
