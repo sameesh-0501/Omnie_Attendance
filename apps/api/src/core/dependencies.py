@@ -19,22 +19,36 @@ def get_db() -> Generator[Session, None, None]:
     yield from get_session()
 
 
-def _normalized_required_roles(admin: bool, hr: bool) -> set[str]:
+def _normalized_required_roles(admin: bool, hr: bool, manager: bool) -> set[str]:
     required_roles: set[str] = set()
     if admin:
         required_roles.add("admin")
     if hr:
         required_roles.add("hr")
+    if manager:
+        required_roles.add("manager")
     return required_roles
 
 
-def check_role(*, admin: bool = False, hr: bool = False) -> Callable[..., Any]:
-    required_roles = _normalized_required_roles(admin, hr)
+def check_role(*, admin: bool = False, hr: bool = False, manager: bool = False) -> Callable[..., Any]:
+    required_roles = _normalized_required_roles(admin, hr, manager)
 
     if not settings.is_microsoft_auth_enabled:
 
-        def dependency() -> None:
-            return None
+        def dependency(db: Session = Depends(get_db)) -> CurrentUser:
+            from domain.employee.model import Employee
+            emp = db.query(Employee).first()
+            if emp:
+                return CurrentUser(
+                    id=str(emp.id),
+                    name=emp.full_name,
+                    email=emp.email,
+                    roles=["admin"],
+                )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="No employee found in DB for local testing. Please create one first.",
+            )
 
         return dependency
 
@@ -57,13 +71,21 @@ def check_role(*, admin: bool = False, hr: bool = False) -> Callable[..., Any]:
 def get_request_user() -> CurrentUser:
     def dependency(
         credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
+        db: Session = Depends(get_db),
     ) -> CurrentUser:
         if not settings.is_microsoft_auth_enabled:
-            return CurrentUser(
-                id="admin-1",
-                name="Attendance Admin",
-                email=settings.admin_email,
-                roles=["admin"],
+            from domain.employee.model import Employee
+            emp = db.query(Employee).first()
+            if emp:
+                return CurrentUser(
+                    id=str(emp.id),
+                    name=emp.full_name,
+                    email=emp.email,
+                    roles=["admin"],
+                )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="No employee found in DB for local testing. Please create one first.",
             )
 
         if credentials is None:
