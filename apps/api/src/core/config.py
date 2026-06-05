@@ -38,7 +38,7 @@ class Config(BaseSettings):
         default=30000,
         alias="DB_REQUEST_TIMEOUT_MS",
     )
-    admin_email: str = Field(default="admin@omnieattendance.local", alias="ADMIN_EMAIL")
+    admin_email: str = Field(default="admin@example.com", alias="ADMIN_EMAIL")
     admin_password: str = Field(default="ChangeMe123!", alias="ADMIN_PASSWORD")
     azure_tenant_id: str = Field(default="", alias="AZURE_TENANT_ID")
     azure_client_id: str = Field(default="", alias="AZURE_CLIENT_ID")
@@ -133,15 +133,29 @@ class Config(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        return (
-            "mssql+pyodbc://"
-            f"{quote_plus(self.db_user)}:{quote_plus(self.db_password)}"
-            f"@{self.db_host.strip()}:{self.db_port}/{self.db_name.strip()}"
-            f"?driver={quote_plus('ODBC Driver 18 for SQL Server')}"
-            f"&Encrypt={'yes' if self.db_encrypt else 'no'}"
-            f"&TrustServerCertificate={'yes' if self.db_trust_server_certificate else 'no'}"
-            f"&Connection+Timeout={self.database_connection_timeout_seconds}"
+        server = self.db_host.strip()
+        if self.db_port:
+            server = f"{server},{self.db_port}"
+
+        odbc_connection = ";".join(
+            [
+                f"DRIVER={{{'ODBC Driver 18 for SQL Server'}}}",
+                f"SERVER={server}",
+                f"DATABASE={self.db_name.strip()}",
+                f"UID={self.db_user}",
+                f"PWD={self.db_password}",
+                f"Encrypt={'yes' if self.db_encrypt else 'no'}",
+                (
+                    "TrustServerCertificate="
+                    f"{'yes' if self.db_trust_server_certificate else 'no'}"
+                ),
+                (
+                    "Connection Timeout="
+                    f"{self.database_connection_timeout_seconds}"
+                ),
+            ]
         )
+        return f"mssql+pyodbc:///?odbc_connect={quote_plus(odbc_connection)}"
 
     @property
     def cors_origins(self) -> list[str]:

@@ -1,0 +1,47 @@
+"""Role database operations."""
+
+from sqlalchemy.orm import Session
+from domain.roles.model import Role
+
+
+def create_role(db: Session, data: dict):
+    role = Role(**data)
+    db.add(role)
+    db.commit()
+    db.refresh(role)
+    return role
+
+
+def get_role_by_id(db: Session, role_id: int):
+    return db.query(Role).filter(Role.id == role_id).first()
+
+
+def get_role_by_name(db: Session, name: str):
+    return db.query(Role).filter(Role.name == name).first()
+
+
+def list_roles(db: Session):
+    return db.query(Role).all()
+
+
+def update_role(db: Session, role_id: int, data: dict):
+    role = get_role_by_id(db, role_id)
+    if not role:
+        return None
+
+    for key, value in data.items():
+        setattr(role, key, value)
+
+    db.commit()
+    db.refresh(role)
+    return role
+
+
+def delete_role(db: Session, role_id: int):
+    role = get_role_by_id(db, role_id)
+    if not role:
+        return None
+
+    db.delete(role)
+    db.commit()
+    return True

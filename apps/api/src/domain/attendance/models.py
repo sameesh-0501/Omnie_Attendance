@@ -1,35 +1,35 @@
-from datetime import datetime, time
+"""Attendance database models."""
 
-from sqlalchemy import ForeignKey, String, Time, DateTime
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Time
+from sqlalchemy.orm import relationship
 
 from db.base import Base
-
-
-class Employee(Base):
-    __tablename__ = "employees"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    employee_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
-    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
 
 class Shift(Base):
     __tablename__ = "shifts"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
-    start_time: Mapped[time] = mapped_column(Time, nullable=False)
-    end_time: Mapped[time] = mapped_column(Time, nullable=False)
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), nullable=False)
+    start_time = Column(Time, nullable=False)
+    end_time = Column(Time, nullable=False)
+
+    attendance_records = relationship(
+        "AttendanceRecord",
+        back_populates="shift",
+        lazy="selectin",
+    )
 
 
 class AttendanceRecord(Base):
     __tablename__ = "attendance_records"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), nullable=False, index=True)
-    shift_id: Mapped[int | None] = mapped_column(ForeignKey("shifts.id"), nullable=True)
-    check_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    check_out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    status: Mapped[str] = mapped_column(String(30), nullable=False, default="present")
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(Integer, ForeignKey("employees.id"), nullable=False, index=True)
+    shift_id = Column(Integer, ForeignKey("shifts.id"), nullable=True)
+    check_in_at = Column(DateTime(timezone=True), nullable=False)
+    check_out_at = Column(DateTime(timezone=True), nullable=True)
+    status = Column(String(30), nullable=False)
+
+    employee = relationship("Employee", lazy="selectin")
+    shift = relationship("Shift", back_populates="attendance_records", lazy="selectin")

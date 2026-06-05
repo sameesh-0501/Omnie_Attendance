@@ -6,6 +6,7 @@ class CurrentUser(BaseModel):
     name: str
     email: str | None = None
     tenant_id: str | None = None
+    roles: list[str] = Field(default_factory=list)
 
 
 class LoginRequest(BaseModel):

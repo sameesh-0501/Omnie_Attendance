@@ -1,6 +1,8 @@
+"""Attendance response schemas."""
+
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AttendanceRecordRead(BaseModel):
@@ -12,9 +14,13 @@ class AttendanceRecordRead(BaseModel):
     status: str
     shift_name: str
 
+    class Config:
+        from_attributes = True
+
 
 class AttendanceSummary(BaseModel):
-    present_today: int
-    late_check_ins: int
-    remote_staff: int
-    open_exceptions: int
+    present_today: int = 0
+    late_check_ins: int = 0
+    remote_staff: int = 0
+    open_exceptions: int = 0
+    recent_records: list[AttendanceRecordRead] = Field(default_factory=list)

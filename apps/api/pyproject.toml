@@ -17,6 +17,7 @@ dependencies = [
   "pyodbc>=5.2.0",
   "PyJWT[crypto]>=2.10.1",
   "email-validator>=2.2.0",
+  "python-dotenv>=1.0.1",
   "python-multipart>=0.0.20",
   "python-dateutil>=2.9.0.post0"
 ]
