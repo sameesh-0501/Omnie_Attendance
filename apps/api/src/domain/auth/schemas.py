@@ -1,17 +1,8 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel
 
 
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str = Field(min_length=8)
-
-
-class UserRead(BaseModel):
+class CurrentUser(BaseModel):
     id: str
     name: str
-    email: EmailStr
-    role: str
-
-
-class LoginResponse(BaseModel):
-    user: UserRead
+    email: str | None = None
+    tenant_id: str | None = None

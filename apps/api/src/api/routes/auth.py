@@ -1,16 +1,15 @@
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
 
-from domain.auth import LoginRequest, LoginResponse
-from services.auth import AuthService
+from fastapi import APIRouter, Depends
+
+from core.security import get_current_user
+from domain.auth import CurrentUser
 
 router = APIRouter()
 
 
-@router.post("/login", response_model=LoginResponse)
-def login(payload: LoginRequest) -> LoginResponse:
-    response = AuthService().login(payload)
-
-    if response is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
-
-    return response
+@router.get("/me", response_model=CurrentUser)
+def read_current_user(
+    current_user: Annotated[CurrentUser, Depends(get_current_user)],
+) -> CurrentUser:
+    return current_user

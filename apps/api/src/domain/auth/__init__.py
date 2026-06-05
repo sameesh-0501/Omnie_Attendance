@@ -1,3 +1,3 @@
-from .schemas import LoginRequest, LoginResponse, UserRead
+from .schemas import CurrentUser
 
-__all__ = ["LoginRequest", "LoginResponse", "UserRead"]
+__all__ = ["CurrentUser"]

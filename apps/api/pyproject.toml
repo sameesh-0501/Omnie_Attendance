@@ -15,6 +15,7 @@ dependencies = [
   "SQLAlchemy>=2.0.36",
   "alembic>=1.14.0",
   "pyodbc>=5.2.0",
+  "PyJWT[crypto]>=2.10.1",
   "email-validator>=2.2.0",
   "python-multipart>=0.0.20",
   "python-dateutil>=2.9.0.post0"
