@@ -4,6 +4,8 @@
 from hashlib import pbkdf2_hmac
 from secrets import token_bytes
 
+from sqlalchemy.exc import IntegrityError
+
 from domain.department.service import get_by_id as get_department_by_id
 from domain.department.service import has_department_manager_reference
 from domain.designation.service import get_by_id as get_designation_by_id
@@ -58,7 +60,7 @@ def create_new_employee(db, employee_data):
             department = get_department_by_id(db, employee_dict["department_id"])
             if not department:
                 raise ValueError("Department does not exist")
-            
+
         if employee_dict["designation_id"] is not None:
             designation = get_designation_by_id(db, employee_dict["designation_id"])
             if not designation:
@@ -71,11 +73,16 @@ def create_new_employee(db, employee_data):
 
         employee_dict["password_hash"] = hashed_password
         del employee_dict["password"]
+
         employee = create_employee(db, employee_dict, commit=False)
         assign_default_roles(db, employee.id, commit=False)
+
         db.commit()
         db.refresh(employee)
         return employee
+    except IntegrityError as exc:
+        db.rollback()
+        raise ValueError("Employee already exists") from exc
     except Exception:
         db.rollback()
         raise
@@ -118,7 +125,7 @@ def update_existing_employee(db, employee_code: str, update_data):
             department = get_department_by_id(db, employee_dict["department_id"])
             if not department:
                 raise ValueError("Department does not exist")
-            
+
     if "designation_id" in employee_dict:
         employee_dict["designation_id"] = _normalize_optional_id(
             employee_dict.get("designation_id")
@@ -139,7 +146,11 @@ def update_existing_employee(db, employee_code: str, update_data):
             if manager.employee_code == employee_code:
                 raise ValueError("Employee cannot be their own manager")
 
-    return update_employee(db, employee_code, employee_dict)
+    try:
+        return update_employee(db, employee_code, employee_dict)
+    except IntegrityError as exc:
+        db.rollback()
+        raise ValueError("Employee already exists") from exc
 
 
 def delete_existing_employee(db, employee_code: str):

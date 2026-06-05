@@ -1,5 +1,6 @@
 """Permission DB operations."""
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from domain.permissions.model import Permission
 
@@ -7,9 +8,13 @@ from domain.permissions.model import Permission
 def create_permission(db: Session, data: dict):
     perm = Permission(**data)
     db.add(perm)
-    db.commit()
-    db.refresh(perm)
-    return perm
+    try:
+        db.commit()
+        db.refresh(perm)
+        return perm
+    except IntegrityError as exc:
+        db.rollback()
+        raise ValueError("Permission already exists") from exc
 
 
 def get_by_id(db: Session, perm_id: int):
@@ -29,12 +34,25 @@ def update_permission(db: Session, perm_id: int, data: dict):
     if not perm:
         return None
 
+    if "name" in data:
+        existing = (
+            db.query(Permission)
+            .filter(Permission.name == data["name"], Permission.id != perm_id)
+            .first()
+        )
+        if existing:
+            raise ValueError("Permission already exists")
+
     for k, v in data.items():
         setattr(perm, k, v)
 
-    db.commit()
-    db.refresh(perm)
-    return perm
+    try:
+        db.commit()
+        db.refresh(perm)
+        return perm
+    except IntegrityError as exc:
+        db.rollback()
+        raise ValueError("Permission already exists") from exc
 
 
 def delete_permission(db: Session, perm_id: int):

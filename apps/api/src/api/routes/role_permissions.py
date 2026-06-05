@@ -14,9 +14,12 @@ def assign(
     db: Session = Depends(get_db),
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
-    return role_permission_service.assign_permission(
-        db, payload.role_id, payload.permission_id
-    )
+    try:
+        return role_permission_service.assign_permission(
+            db, payload.role_id, payload.permission_id
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.get("/{role_id}")
@@ -35,7 +38,11 @@ def remove(
     db: Session = Depends(get_db),
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
-    ok = role_permission_service.remove_permission(db, role_id, permission_id)
+    try:
+        ok = role_permission_service.remove_permission(db, role_id, permission_id)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
     if not ok:
         raise HTTPException(status_code=404, detail="Not found")
     return {"message": "removed"}

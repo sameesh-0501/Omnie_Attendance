@@ -2,7 +2,7 @@
 
 import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from db.base import Base
@@ -10,19 +10,26 @@ from db.base import Base
 
 class UserRole(Base):
     __tablename__ = "user_roles"
+    __table_args__ = (
+        UniqueConstraint(
+            "employee_id",
+            "role_id",
+            name="uq_user_roles_employee_id_role_id",
+        ),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
 
     employee_id = Column(
         Integer,
-        ForeignKey("employees.id"),
+        ForeignKey("employees.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
 
     role_id = Column(
         Integer,
-        ForeignKey("roles.id"),
+        ForeignKey("roles.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

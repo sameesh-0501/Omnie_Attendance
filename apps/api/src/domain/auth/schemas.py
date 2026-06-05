@@ -23,3 +23,5 @@ class UserRead(BaseModel):
 
 class LoginResponse(BaseModel):
     user: UserRead
+    access_token: str
+    token_type: str = Field(default="bearer")

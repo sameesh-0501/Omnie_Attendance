@@ -35,7 +35,15 @@ def update(
     db: Session = Depends(get_db),
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
-    return permission_service.update_permission(db, perm_id, payload)
+    try:
+        permission = permission_service.update_permission(db, perm_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    if not permission:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    return permission
 
 
 @router.delete("/{perm_id}")

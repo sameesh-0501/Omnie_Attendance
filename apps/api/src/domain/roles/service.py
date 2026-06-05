@@ -1,5 +1,6 @@
 """Role database operations."""
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from domain.roles.model import Role
 
@@ -7,9 +8,13 @@ from domain.roles.model import Role
 def create_role(db: Session, data: dict):
     role = Role(**data)
     db.add(role)
-    db.commit()
-    db.refresh(role)
-    return role
+    try:
+        db.commit()
+        db.refresh(role)
+        return role
+    except IntegrityError as exc:
+        db.rollback()
+        raise ValueError("Role already exists") from exc
 
 
 def get_role_by_id(db: Session, role_id: int):
@@ -29,12 +34,25 @@ def update_role(db: Session, role_id: int, data: dict):
     if not role:
         return None
 
+    if "name" in data:
+        existing = (
+            db.query(Role)
+            .filter(Role.name == data["name"], Role.id != role_id)
+            .first()
+        )
+        if existing:
+            raise ValueError("Role already exists")
+
     for key, value in data.items():
         setattr(role, key, value)
 
-    db.commit()
-    db.refresh(role)
-    return role
+    try:
+        db.commit()
+        db.refresh(role)
+        return role
+    except IntegrityError as exc:
+        db.rollback()
+        raise ValueError("Role already exists") from exc
 
 
 def delete_role(db: Session, role_id: int):
