@@ -1,12 +1,12 @@
 from secrets import compare_digest
 
-from core.settings import get_settings
+from core.config import config
 from domain.auth import LoginRequest, LoginResponse, UserRead
 
 
 class AuthService:
     def login(self, payload: LoginRequest) -> LoginResponse | None:
-        settings = get_settings()
+        settings = config()
 
         if not compare_digest(payload.email.lower(), settings.admin_email.lower()):
             return None

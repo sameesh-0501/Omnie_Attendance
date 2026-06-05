@@ -1,6 +1,13 @@
 from pydantic import BaseModel, EmailStr, Field
 
 
+class CurrentUser(BaseModel):
+    id: str
+    name: str
+    email: str | None = None
+    tenant_id: str | None = None
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
