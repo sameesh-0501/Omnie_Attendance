@@ -49,7 +49,10 @@ def update_role(
     db: Session = Depends(get_db),
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
-    role = role_service.update_role(db, role_id, payload)
+    try:
+        role = role_service.update_role(db, role_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     if not role:
         raise HTTPException(status_code=404, detail="Role not found")
     return role

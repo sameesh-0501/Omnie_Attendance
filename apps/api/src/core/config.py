@@ -38,8 +38,14 @@ class Config(BaseSettings):
         default=30000,
         alias="DB_REQUEST_TIMEOUT_MS",
     )
+    api_jwt_secret: str = Field(default="", alias="API_JWT_SECRET")
+    api_jwt_access_token_minutes: int = Field(
+        default=480,
+        alias="API_JWT_ACCESS_TOKEN_MINUTES",
+    )
     admin_email: str = Field(default="admin@example.com", alias="ADMIN_EMAIL")
     admin_password: str = Field(default="ChangeMe123!", alias="ADMIN_PASSWORD")
+    nextauth_secret: str = Field(default="", alias="NEXTAUTH_SECRET")
     azure_tenant_id: str = Field(default="", alias="AZURE_TENANT_ID")
     azure_client_id: str = Field(default="", alias="AZURE_CLIENT_ID")
     azure_swagger_client_id: str = Field(default="", alias="AZURE_SWAGGER_CLIENT_ID")
@@ -130,6 +136,20 @@ class Config(BaseSettings):
     @property
     def database_request_timeout_seconds(self) -> int:
         return max((self.db_request_timeout_ms + 999) // 1000, 1)
+
+    @property
+    def basic_jwt_secret(self) -> str:
+        if self.api_jwt_secret.strip():
+            return self.api_jwt_secret.strip()
+
+        if self.nextauth_secret.strip():
+            return self.nextauth_secret.strip()
+
+        return "replace-with-a-long-random-secret"
+
+    @property
+    def basic_jwt_access_token_seconds(self) -> int:
+        return max(self.api_jwt_access_token_minutes * 60, 60)
 
     @property
     def database_url(self) -> str:

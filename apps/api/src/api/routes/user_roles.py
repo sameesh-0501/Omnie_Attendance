@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from core.dependencies import check_role, get_db
@@ -14,11 +14,14 @@ def assign_role(
     db: Session = Depends(get_db),
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
-    return assign_user_role(
-        db,
-        payload.employee_id,
-        payload.role_id,
-    )
+    try:
+        return assign_user_role(
+            db,
+            payload.employee_id,
+            payload.role_id,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.get("/{employee_id}")
@@ -37,4 +40,11 @@ def revoke_role(
     db: Session = Depends(get_db),
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
-    return revoke_user_role(db, employee_id, role_id)
+    try:
+        ok = revoke_user_role(db, employee_id, role_id)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    if not ok:
+        raise HTTPException(status_code=404, detail="Not found")
+    return {"message": "role revoked"}

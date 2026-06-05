@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Annotated, Any
 from urllib.error import URLError
@@ -62,6 +63,70 @@ def get_jwk_client() -> PyJWKClient:
 def _scope_present(claims: dict[str, Any]) -> bool:
     token_scopes = str(claims.get("scp", "")).split()
     return settings.azure_scope in token_scopes
+
+
+def create_basic_access_token(
+    *,
+    user_id: str,
+    name: str,
+    email: str,
+    role: str,
+    expires_in_seconds: int | None = None,
+) -> str:
+    now = datetime.now(timezone.utc)
+    lifetime = (
+        expires_in_seconds
+        if expires_in_seconds is not None
+        else settings.basic_jwt_access_token_seconds
+    )
+    expires_at = now.timestamp() + lifetime
+
+    payload = {
+        "sub": user_id,
+        "name": name,
+        "email": email,
+        "role": role,
+        "roles": [role],
+        "iat": int(now.timestamp()),
+        "exp": int(expires_at),
+    }
+    return jwt.encode(payload, settings.basic_jwt_secret, algorithm="HS256")
+
+
+def decode_basic_access_token(token: str) -> CurrentUser:
+    try:
+        claims = jwt.decode(
+            token,
+            settings.basic_jwt_secret,
+            algorithms=["HS256"],
+            options={"verify_aud": False},
+        )
+    except InvalidTokenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid basic access token.",
+        ) from exc
+
+    user_id = str(claims.get("sub") or "").strip()
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Basic access token is missing a user identifier.",
+        )
+
+    roles_claim = claims.get("roles") or claims.get("role") or []
+    if isinstance(roles_claim, str):
+        roles = [roles_claim]
+    else:
+        roles = [str(role) for role in roles_claim if str(role).strip()]
+
+    return CurrentUser(
+        id=user_id,
+        name=str(claims.get("name") or user_id),
+        email=str(claims.get("email")) if claims.get("email") else None,
+        tenant_id=None,
+        roles=roles,
+    )
 
 
 def get_current_user(
