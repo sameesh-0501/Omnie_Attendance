@@ -7,9 +7,9 @@ from fastapi.openapi.docs import (
 from fastapi.responses import HTMLResponse
 
 from api.routes import router
-from core.settings import get_settings
+from core.config import config
 
-settings = get_settings()
+settings = config()
 
 swagger_ui_init_oauth = None
 if (

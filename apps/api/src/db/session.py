@@ -3,11 +3,11 @@ from collections.abc import Generator
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from core.settings import get_settings
+from core.config import config
 
 
 def get_engine() -> Engine:
-    settings = get_settings()
+    settings = config()
     return create_engine(settings.database_url, pool_pre_ping=True, future=True)
 
 

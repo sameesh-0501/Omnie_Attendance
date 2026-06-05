@@ -1,11 +1,11 @@
 from fastapi.testclient import TestClient
 
-from core.settings import get_settings
+from core.config import config
 from main import app
 
 
 def test_auth_requires_authentication() -> None:
-    settings = get_settings()
+    settings = config()
     client = TestClient(app)
 
     if settings.is_microsoft_auth_enabled:

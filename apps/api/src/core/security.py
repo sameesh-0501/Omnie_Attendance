@@ -11,10 +11,10 @@ from fastapi import HTTPException, Security, status
 from fastapi.security import OAuth2AuthorizationCodeBearer
 from jwt import InvalidTokenError, PyJWKClient
 
-from core.settings import get_settings
+from core.config import config
 from domain.auth import CurrentUser
 
-settings = get_settings()
+settings = config()
 
 oauth2_scheme = OAuth2AuthorizationCodeBearer(
     authorizationUrl=(

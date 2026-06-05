@@ -4,13 +4,13 @@ from fastapi import APIRouter, Depends
 from fastapi import HTTPException, status
 
 from core.security import get_current_user
-from core.settings import get_settings
+from core.config import config
 from domain.auth import CurrentUser
 from domain.auth import LoginRequest, LoginResponse
 from services.auth import AuthService
 
 router = APIRouter()
-settings = get_settings()
+settings = config()
 
 if settings.is_microsoft_auth_enabled:
     # Microsoft auth path. Keep this block for future reactivation.
