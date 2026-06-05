@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from core.config import config
+from core.security import decode_basic_access_token
 from core.security import get_current_user
 from db.session import get_session
 from domain.auth import CurrentUser
@@ -33,8 +34,22 @@ def check_role(*, admin: bool = False, hr: bool = False) -> Callable[..., Any]:
 
     if not settings.is_microsoft_auth_enabled:
 
-        def dependency() -> None:
-            return None
+        def dependency(
+            credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
+        ) -> CurrentUser | None:
+            if credentials is None:
+                return None
+
+            current_user = decode_basic_access_token(credentials.credentials)
+            if required_roles and current_user.roles:
+                current_roles = {role.lower() for role in current_user.roles}
+                if current_roles.isdisjoint(required_roles):
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="You do not have permission to access this resource.",
+                    )
+
+            return current_user
 
         return dependency
 
@@ -59,6 +74,9 @@ def get_request_user() -> CurrentUser:
         credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
     ) -> CurrentUser:
         if not settings.is_microsoft_auth_enabled:
+            if credentials is not None:
+                return decode_basic_access_token(credentials.credentials)
+
             return CurrentUser(
                 id="admin-1",
                 name="Attendance Admin",

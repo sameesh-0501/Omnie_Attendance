@@ -17,3 +17,27 @@ def test_auth_requires_authentication() -> None:
         )
 
     assert response.status_code == 401
+
+
+def test_basic_login_returns_access_token() -> None:
+    settings = config()
+    client = TestClient(app)
+
+    if settings.is_microsoft_auth_enabled:
+        return
+
+    response = client.post(
+        "/auth/login",
+        json={
+            "email": settings.admin_email,
+            "password": settings.admin_password,
+        },
+    )
+
+    assert response.status_code == 200
+
+    payload = response.json()
+    assert payload["user"]["email"] == settings.admin_email
+    assert payload["token_type"] == "bearer"
+    assert isinstance(payload["access_token"], str)
+    assert payload["access_token"]
