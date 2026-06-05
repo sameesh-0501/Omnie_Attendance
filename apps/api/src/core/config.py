@@ -1,4 +1,5 @@
 from functools import lru_cache
+from urllib.parse import quote_plus
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -19,12 +20,23 @@ class Config(BaseSettings):
         alias="API_CORS_ORIGINS",
     )
     auth_mode: str = Field(default="basic", alias="AUTH_MODE")
-    database_url: str = Field(
-        default=(
-            "mssql+pyodbc://sa:YourStrong!Passw0rd@localhost:1433/"
-            "attendance?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
-        ),
-        alias="DATABASE_URL",
+    db_host: str = Field(default="localhost", alias="DB_HOST")
+    db_port: int = Field(default=1433, alias="DB_PORT")
+    db_user: str = Field(default="sa", alias="DB_USER")
+    db_password: str = Field(default="YourStrong!Passw0rd", alias="DB_PASSWORD")
+    db_name: str = Field(default="attendance", alias="DB_NAME")
+    db_encrypt: bool = Field(default=False, alias="DB_ENCRYPT")
+    db_trust_server_certificate: bool = Field(
+        default=True,
+        alias="DB_TRUST_SERVER_CERTIFICATE",
+    )
+    db_connection_timeout_ms: int = Field(
+        default=15000,
+        alias="DB_CONNECTION_TIMEOUT_MS",
+    )
+    db_request_timeout_ms: int = Field(
+        default=30000,
+        alias="DB_REQUEST_TIMEOUT_MS",
     )
     admin_email: str = Field(default="admin@omnieattendance.local", alias="ADMIN_EMAIL")
     admin_password: str = Field(default="ChangeMe123!", alias="ADMIN_PASSWORD")
@@ -110,6 +122,26 @@ class Config(BaseSettings):
             return ""
 
         return f"{self.azure_authority_url}/v2.0/.well-known/openid-configuration"
+
+    @property
+    def database_connection_timeout_seconds(self) -> int:
+        return max((self.db_connection_timeout_ms + 999) // 1000, 1)
+
+    @property
+    def database_request_timeout_seconds(self) -> int:
+        return max((self.db_request_timeout_ms + 999) // 1000, 1)
+
+    @property
+    def database_url(self) -> str:
+        return (
+            "mssql+pyodbc://"
+            f"{quote_plus(self.db_user)}:{quote_plus(self.db_password)}"
+            f"@{self.db_host.strip()}:{self.db_port}/{self.db_name.strip()}"
+            f"?driver={quote_plus('ODBC Driver 18 for SQL Server')}"
+            f"&Encrypt={'yes' if self.db_encrypt else 'no'}"
+            f"&TrustServerCertificate={'yes' if self.db_trust_server_certificate else 'no'}"
+            f"&Connection+Timeout={self.database_connection_timeout_seconds}"
+        )
 
     @property
     def cors_origins(self) -> list[str]:
