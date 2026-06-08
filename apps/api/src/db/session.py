@@ -16,6 +16,7 @@ from domain.role_permissions import model as role_permissions_model  # noqa: F40
 from domain.roles import model as roles_model  # noqa: F401
 from domain.user_roles import model as user_roles_model  # noqa: F401
 from domain.attendance.models import AttendanceRecord  # noqa: F401
+from domain.attendance_regularizations.models import AttendanceRegularization  # noqa: F401
 from domain.shifts.models import Shift, WeekOff, EmployeeShift  # noqa: F401
 from domain.holidays.models import Holiday, HolidayEmployeeException  # noqa: F401
 

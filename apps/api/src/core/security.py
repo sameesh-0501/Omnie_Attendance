@@ -70,7 +70,8 @@ def create_basic_access_token(
     user_id: str,
     name: str,
     email: str,
-    role: str,
+    role: str | None = None,
+    roles: list[str] | None = None,
     expires_in_seconds: int | None = None,
 ) -> str:
     now = datetime.now(timezone.utc)
@@ -81,12 +82,18 @@ def create_basic_access_token(
     )
     expires_at = now.timestamp() + lifetime
 
+    token_roles = [role] if role else []
+    if roles:
+        token_roles = [str(item) for item in roles if str(item).strip()]
+    if role and role not in token_roles:
+        token_roles.insert(0, role)
+
     payload = {
         "sub": user_id,
         "name": name,
         "email": email,
-        "role": role,
-        "roles": [role],
+        "role": token_roles[0] if token_roles else role,
+        "roles": token_roles,
         "iat": int(now.timestamp()),
         "exp": int(expires_at),
     }

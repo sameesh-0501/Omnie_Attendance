@@ -1,4 +1,6 @@
-from .auth import AuthService
-from .dashboard import DashboardService
+"""Application service package.
 
-__all__ = ["AuthService", "DashboardService"]
+Keep this module lightweight so importing a single service does not
+eagerly pull in unrelated auth or dashboard dependencies.
+"""
+

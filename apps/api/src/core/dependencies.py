@@ -46,6 +46,12 @@ def check_role(*, admin: bool = False, hr: bool = False, manager: bool = False) 
                 )
 
             current_user = decode_basic_access_token(credentials.credentials)
+            if required_roles and not current_user.roles:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="You do not have permission to access this resource.",
+                )
+
             if required_roles and current_user.roles:
                 current_roles = {role.lower() for role in current_user.roles}
                 if current_roles.isdisjoint(required_roles):
@@ -61,6 +67,12 @@ def check_role(*, admin: bool = False, hr: bool = False, manager: bool = False) 
     def dependency(
         current_user: CurrentUser = Depends(get_current_user),
     ) -> CurrentUser:
+        if required_roles and not current_user.roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to access this resource.",
+            )
+
         if required_roles and current_user.roles:
             current_roles = {role.lower() for role in current_user.roles}
             if current_roles.isdisjoint(required_roles):
