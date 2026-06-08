@@ -41,3 +41,15 @@ def test_basic_login_returns_access_token() -> None:
     assert payload["token_type"] == "bearer"
     assert isinstance(payload["access_token"], str)
     assert payload["access_token"]
+
+
+def test_basic_protected_route_requires_token() -> None:
+    settings = config()
+    client = TestClient(app)
+
+    if settings.is_microsoft_auth_enabled:
+        return
+
+    response = client.get("/dashboard/summary")
+
+    assert response.status_code == 401
