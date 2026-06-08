@@ -96,3 +96,19 @@ def get_employee_holidays(db: Session, employee_id: int, year: int | None = None
     return [h for h in all_holidays if h.id not in exempted_ids]
 
 
+def is_holiday(db: Session, holiday_date: date, employee_id: int) -> bool:
+    holiday = db.query(Holiday).filter(
+        Holiday.date == holiday_date,
+        Holiday.is_active == True
+    ).first()
+    if not holiday:
+        return False
+
+    exception = db.query(HolidayEmployeeException).filter(
+        HolidayEmployeeException.holiday_id == holiday.id,
+        HolidayEmployeeException.employee_id == employee_id
+    ).first()
+    return exception is None
+
+
+

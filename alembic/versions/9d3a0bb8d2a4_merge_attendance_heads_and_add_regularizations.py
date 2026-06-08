@@ -73,6 +73,33 @@ def upgrade() -> None:
         unique=False,
     )
 
+    bind = op.get_bind()
+    if bind.dialect.name == "mssql":
+        op.execute(
+            """
+            DECLARE @ConstraintName nvarchar(200)
+            SELECT @ConstraintName = d.name
+            FROM sys.default_constraints d
+            INNER JOIN sys.columns c ON d.parent_column_id = c.column_id AND d.parent_object_id = c.object_id
+            WHERE d.parent_object_id = OBJECT_ID('shifts')
+            AND c.name = 'half_day_hours'
+            IF @ConstraintName IS NOT NULL
+                EXEC('ALTER TABLE shifts DROP CONSTRAINT ' + @ConstraintName)
+            """
+        )
+        op.execute(
+            """
+            DECLARE @ConstraintName nvarchar(200)
+            SELECT @ConstraintName = d.name
+            FROM sys.default_constraints d
+            INNER JOIN sys.columns c ON d.parent_column_id = c.column_id AND d.parent_object_id = c.object_id
+            WHERE d.parent_object_id = OBJECT_ID('shifts')
+            AND c.name = 'short_leave_hours'
+            IF @ConstraintName IS NOT NULL
+                EXEC('ALTER TABLE shifts DROP CONSTRAINT ' + @ConstraintName)
+            """
+        )
+
     op.alter_column(
         "shifts",
         "half_day_hours",
@@ -87,6 +114,12 @@ def upgrade() -> None:
         type_=sa.Float(),
         existing_nullable=False,
     )
+
+    if bind.dialect.name == "mssql":
+        op.execute("ALTER TABLE shifts ADD CONSTRAINT DF_shifts_half_day_hours DEFAULT 4.5 FOR half_day_hours")
+        op.execute("ALTER TABLE shifts ADD CONSTRAINT DF_shifts_short_leave_hours DEFAULT 2.0 FOR short_leave_hours")
+
+
 
     op.create_table(
         "attendance_regularizations",
@@ -144,6 +177,33 @@ def downgrade() -> None:
     )
     op.drop_table("attendance_regularizations")
 
+    bind = op.get_bind()
+    if bind.dialect.name == "mssql":
+        op.execute(
+            """
+            DECLARE @ConstraintName nvarchar(200)
+            SELECT @ConstraintName = d.name
+            FROM sys.default_constraints d
+            INNER JOIN sys.columns c ON d.parent_column_id = c.column_id AND d.parent_object_id = c.object_id
+            WHERE d.parent_object_id = OBJECT_ID('shifts')
+            AND c.name = 'half_day_hours'
+            IF @ConstraintName IS NOT NULL
+                EXEC('ALTER TABLE shifts DROP CONSTRAINT ' + @ConstraintName)
+            """
+        )
+        op.execute(
+            """
+            DECLARE @ConstraintName nvarchar(200)
+            SELECT @ConstraintName = d.name
+            FROM sys.default_constraints d
+            INNER JOIN sys.columns c ON d.parent_column_id = c.column_id AND d.parent_object_id = c.object_id
+            WHERE d.parent_object_id = OBJECT_ID('shifts')
+            AND c.name = 'short_leave_hours'
+            IF @ConstraintName IS NOT NULL
+                EXEC('ALTER TABLE shifts DROP CONSTRAINT ' + @ConstraintName)
+            """
+        )
+
     op.alter_column(
         "shifts",
         "short_leave_hours",
@@ -158,6 +218,12 @@ def downgrade() -> None:
         type_=sa.Integer(),
         existing_nullable=False,
     )
+
+    if bind.dialect.name == "mssql":
+        op.execute("ALTER TABLE shifts ADD CONSTRAINT DF_shifts_half_day_hours DEFAULT 4 FOR half_day_hours")
+        op.execute("ALTER TABLE shifts ADD CONSTRAINT DF_shifts_short_leave_hours DEFAULT 2 FOR short_leave_hours")
+
+
 
     op.drop_index(op.f("ix_attendance_records_employee_id_attendance_date"), table_name="attendance_records")
     op.drop_index(op.f("ix_attendance_records_attendance_date"), table_name="attendance_records")
