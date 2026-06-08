@@ -56,3 +56,19 @@ def list_holiday_exceptions_for_employee(db: Session, employee_id: int):
     return db.query(HolidayEmployeeException).filter(HolidayEmployeeException.employee_id == employee_id).all()
 
 
+def is_holiday(db: Session, holiday_date: date, employee_id: int) -> bool:
+    holiday = db.query(Holiday).filter(
+        Holiday.date == holiday_date,
+        Holiday.is_active == True
+    ).first()
+    if not holiday:
+        return False
+
+    exception = db.query(HolidayEmployeeException).filter(
+        HolidayEmployeeException.holiday_id == holiday.id,
+        HolidayEmployeeException.employee_id == employee_id
+    ).first()
+    return exception is None
+
+
+

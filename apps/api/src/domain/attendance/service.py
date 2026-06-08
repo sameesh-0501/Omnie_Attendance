@@ -142,3 +142,59 @@ def list_for_employee_and_month(
         .options(joinedload(AttendanceRecord.shift))
         .all()
     )
+
+
+def create_or_update_leave_attendance(
+    db: Session,
+    employee_id: int,
+    attendance_date: date,
+) -> AttendanceRecord:
+    from domain.shifts.models import EmployeeShift
+    from datetime import datetime, time
+    from sqlalchemy import or_
+
+    # Get shift assignment
+    shift_assignment = (
+        db.query(EmployeeShift)
+        .filter(
+            EmployeeShift.employee_id == employee_id,
+            EmployeeShift.effective_from <= attendance_date,
+            or_(
+                EmployeeShift.effective_to.is_(None),
+                EmployeeShift.effective_to >= attendance_date,
+            ),
+        )
+        .order_by(EmployeeShift.effective_from.desc())
+        .first()
+    )
+
+    shift_id = shift_assignment.shift_id if shift_assignment else None
+
+    # Define check_in_at (using shift's start time or default to 9:00 AM UTC/local)
+    if shift_assignment and shift_assignment.shift and shift_assignment.shift.start_time:
+        start_time = shift_assignment.shift.start_time
+    else:
+        start_time = time(9, 0)
+
+    check_in_dt = datetime.combine(attendance_date, start_time)
+
+    # Check if a record already exists
+    record = get_by_employee_and_date(db, employee_id, attendance_date)
+    if record:
+        record.status = "leave"
+        record.shift_id = shift_id
+        db.flush()
+    else:
+        record = AttendanceRecord(
+            employee_id=employee_id,
+            shift_id=shift_id,
+            attendance_date=attendance_date,
+            check_in_at=check_in_dt,
+            status="leave",
+            work_mode="office",
+            check_in_source="system",
+        )
+        db.add(record)
+        db.flush()
+    return record
+
