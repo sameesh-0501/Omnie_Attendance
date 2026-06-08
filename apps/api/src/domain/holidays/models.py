@@ -13,9 +13,12 @@ class Holiday(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     date: Mapped[date] = mapped_column(Date, nullable=False)
     type: Mapped[str] = mapped_column(String(20), nullable=False)  # national regional optional
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"), nullable=True, index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_by: Mapped[int] = mapped_column(ForeignKey("employees.id"), nullable=False)
     created_at: Mapped[date] = mapped_column(Date, nullable=False)
+
+    department: Mapped["Department"] = relationship("Department")
 
 
 class HolidayEmployeeException(Base):

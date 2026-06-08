@@ -106,10 +106,25 @@ class EmployeeShiftResponse(BaseModel):
     id: int
     employee_id: int
     shift_id: int
+    department_id: int | None = None
     effective_from: date
     effective_to: Optional[date]
     reason: Optional[str]
     shift: ShiftResponse
 
     model_config = {"from_attributes": True}
+
+
+class DepartmentShiftAssignRequest(BaseModel):
+    department_id: int
+    shift_id: int
+    effective_from: date
+    reason: Optional[str] = None
+
+    @field_validator("effective_from")
+    def validate_date(cls, v):
+        from datetime import date as d
+        if v < d.today():
+            raise ValueError("effective_from cannot be in the past")
+        return v
 

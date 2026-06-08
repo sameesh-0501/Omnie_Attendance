@@ -52,6 +52,7 @@ class EmployeeShift(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), nullable=False, index=True)
     shift_id: Mapped[int] = mapped_column(ForeignKey("shifts.id"), nullable=False, index=True)
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"), nullable=True, index=True)
     effective_from: Mapped[date] = mapped_column(Date, nullable=False)
     effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
     assigned_by: Mapped[int] = mapped_column(ForeignKey("employees.id"), nullable=False, index=True)
@@ -61,4 +62,5 @@ class EmployeeShift(Base):
     # relationships
     shift: Mapped["Shift"] = relationship("Shift", back_populates="employee_shifts", foreign_keys=[shift_id])
     employee: Mapped["Employee"] = relationship("Employee", back_populates="employee_shifts", foreign_keys=[employee_id])
+    department: Mapped["Department"] = relationship("Department", foreign_keys=[department_id])
 
