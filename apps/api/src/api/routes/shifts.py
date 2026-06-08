@@ -5,12 +5,14 @@ from core.dependencies import check_role, get_current_user, get_db
 from domain.shifts.schema import (
     EmployeeShiftResponse,
     ShiftAssignRequest,
+    DepartmentShiftAssignRequest,
     ShiftCreate,
     ShiftResponse,
     ShiftUpdate,
 )
-from domain.shifts.service import (
-    assign_shift,
+from services.shifts_service import (
+    assign_shift_to_employee,
+    assign_shift_to_department,
     create_new_shift,
     deactivate_shift,
     get_all_shifts,
@@ -112,7 +114,33 @@ def assign_shift_endpoint(
     current_user=Depends(check_role(admin=True, hr=True, manager=True)),
 ):
     try:
-        return assign_shift(db, assign_data, assigned_by=int(current_user.id))
+        return assign_shift_to_employee(
+            db,
+            employee_id=assign_data.employee_id,
+            shift_id=assign_data.shift_id,
+            effective_from=assign_data.effective_from,
+            assigned_by=int(current_user.id),
+            reason=assign_data.reason,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/assign/department", response_model=list[EmployeeShiftResponse])
+def assign_shift_department_endpoint(
+    assign_data: DepartmentShiftAssignRequest,
+    db: Session = Depends(get_db),
+    current_user=Depends(check_role(admin=True, hr=True)),
+):
+    try:
+        return assign_shift_to_department(
+            db,
+            department_id=assign_data.department_id,
+            shift_id=assign_data.shift_id,
+            effective_from=assign_data.effective_from,
+            assigned_by=int(current_user.id),
+            reason=assign_data.reason,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

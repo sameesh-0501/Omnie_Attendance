@@ -9,17 +9,13 @@ from domain.holidays.schema import (
     HolidayResponse,
     HolidayUpdate,
 )
-from domain.holidays.service import (
-    
+from services.holidays_service import (
     create_holiday,
-    deactivate_holiday,
-    
     get_all_holidays,
     get_employee_holidays,
-    get_holiday,
-    
-    update_holiday,
 )
+from domain.holidays import service as domain_holiday_service
+from domain.holidays.service import get_holiday, update_holiday
 
 router = APIRouter(tags=["Holidays"])
 
@@ -34,7 +30,7 @@ def create_holiday_endpoint(
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
     try:
-        return create_holiday(db, data, created_by=int(current_user.id))
+        return create_holiday(db, name=data.name, date_=data.date, type_=data.type, created_by=int(current_user.id), department_id=getattr(data, "department_id", None))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -46,7 +42,7 @@ def list_holidays_endpoint(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    return get_all_holidays(db, year=year, type=type)
+    return get_all_holidays(db, year=year, type_=type)
 
 
 # /employee must be before /{holiday_id} — else FastAPI reads "employee" as int
@@ -80,7 +76,8 @@ def update_holiday_endpoint(
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
     try:
-        holiday = update_holiday(db, holiday_id, data)
+        upd = data.model_dump(exclude_unset=True) if hasattr(data, "model_dump") else data
+        holiday = update_holiday(db, holiday_id, upd)
         if not holiday:
             raise HTTPException(status_code=404, detail="Holiday not found")
         return holiday
@@ -94,7 +91,7 @@ def deactivate_holiday_endpoint(
     db: Session = Depends(get_db),
     current_user=Depends(check_role(admin=True, hr=True)),
 ):
-    holiday = deactivate_holiday(db, holiday_id)
+    holiday = domain_holiday_service.set_holiday_active(db, holiday_id, False)
     if not holiday:
         raise HTTPException(status_code=404, detail="Holiday not found")
     return holiday

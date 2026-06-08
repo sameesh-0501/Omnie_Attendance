@@ -9,6 +9,7 @@ class HolidayCreate(BaseModel):
     name: str
     date: date
     type: str  # national regional optional
+    department_id: int | None = None
 
     @field_validator("type")
     def validate_type(cls, v):
@@ -26,6 +27,7 @@ class HolidayCreate(BaseModel):
 class HolidayUpdate(BaseModel):
     name: Optional[str] = None
     type: Optional[str] = None
+    department_id: int | None = None
 
     @field_validator("type")
     def validate_type(cls, v):
@@ -39,6 +41,7 @@ class HolidayResponse(BaseModel):
     name: str
     date: date
     type: str
+    department_id: int | None = None
     is_active: bool
     created_by: int
     created_at: date
