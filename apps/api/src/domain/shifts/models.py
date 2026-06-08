@@ -2,7 +2,7 @@ from datetime import date, time
 import enum
 
 from db.base import Base
-from sqlalchemy import String, Time, Date, ForeignKey, Boolean, Integer
+from sqlalchemy import String, Time, Date, ForeignKey, Boolean, Integer, Float
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -15,8 +15,8 @@ class Shift(Base):
     end_time: Mapped[time] = mapped_column(Time, nullable=False)
     is_night_shift: Mapped[bool] = mapped_column(nullable=False, default=False)
     grace_minutes: Mapped[int] = mapped_column(nullable=False, default=0)
-    half_day_hours: Mapped[int] = mapped_column(nullable=False, default=4.5)
-    short_leave_hours: Mapped[int] = mapped_column(nullable=False, default=2)
+    half_day_hours: Mapped[float] = mapped_column(Float, nullable=False, default=4.5)
+    short_leave_hours: Mapped[float] = mapped_column(Float, nullable=False, default=2.0)
     is_active: Mapped[bool] = mapped_column(nullable=False, default=True)
     created_by: Mapped[int] = mapped_column(ForeignKey("employees.id"), nullable=False, index=True)
     created_at: Mapped[date] = mapped_column(Date, nullable=False)
@@ -61,5 +61,4 @@ class EmployeeShift(Base):
     # relationships
     shift: Mapped["Shift"] = relationship("Shift", back_populates="employee_shifts", foreign_keys=[shift_id])
     employee: Mapped["Employee"] = relationship("Employee", back_populates="employee_shifts", foreign_keys=[employee_id])
-
 

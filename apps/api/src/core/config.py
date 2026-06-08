@@ -1,5 +1,6 @@
 from functools import lru_cache
 from urllib.parse import quote_plus
+from zoneinfo import ZoneInfo
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -42,6 +43,22 @@ class Config(BaseSettings):
     api_jwt_access_token_minutes: int = Field(
         default=480,
         alias="API_JWT_ACCESS_TOKEN_MINUTES",
+    )
+    organization_timezone: str = Field(
+        default="Asia/Kolkata",
+        alias="ORGANIZATION_TIMEZONE",
+    )
+    attendance_regularization_days: int = Field(
+        default=30,
+        alias="ATTENDANCE_REGULARIZATION_DAYS",
+    )
+    attendance_default_page_size: int = Field(
+        default=20,
+        alias="ATTENDANCE_DEFAULT_PAGE_SIZE",
+    )
+    attendance_max_page_size: int = Field(
+        default=100,
+        alias="ATTENDANCE_MAX_PAGE_SIZE",
     )
     admin_email: str = Field(default="admin@example.com", alias="ADMIN_EMAIL")
     admin_password: str = Field(default="ChangeMe123!", alias="ADMIN_PASSWORD")
@@ -184,6 +201,10 @@ class Config(BaseSettings):
             for origin in self.api_cors_origins.split(",")
             if origin.strip()
         ]
+
+    @property
+    def organization_timezone_info(self) -> ZoneInfo:
+        return ZoneInfo(self.organization_timezone)
 
     @property
     def is_microsoft_auth_enabled(self) -> bool:
